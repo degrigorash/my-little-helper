@@ -18,8 +18,7 @@ import kotlinx.coroutines.launch
 fun SeasonsContent(
     groups: List<SeasonGroup>,
     onAnimeClick: (AnimeCardData) -> Unit = {},
-    onAnimeLongClick: (AnimeCardData) -> Unit = {},
-    watchlistIds: Set<Int> = emptySet()
+    onAnimeLongClick: (AnimeCardData) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -48,8 +47,7 @@ fun SeasonsContent(
             groups = groups,
             listState = listState,
             onAnimeClick = onAnimeClick,
-            onAnimeLongClick = onAnimeLongClick,
-            watchlistIds = watchlistIds
+            onAnimeLongClick = onAnimeLongClick
         )
     }
 }
@@ -58,7 +56,7 @@ fun SeasonsContent(
 @Composable
 private fun SeasonsContentPreview() {
     AppTheme(darkTheme = false) {
-        SeasonsContent(groups = previewSeasonGroups, watchlistIds = setOf(11))
+        SeasonsContent(groups = previewSeasonGroups)
     }
 }
 

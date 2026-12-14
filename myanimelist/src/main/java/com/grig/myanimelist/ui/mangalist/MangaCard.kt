@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.grig.core.theme.AppTheme
 import com.grig.myanimelist.R
+import com.grig.myanimelist.ui.common.ListCommentsText
 import com.grig.myanimelist.ui.home.FilteredEmptyItem
 import com.grig.myanimelist.ui.home.ListSearchBar
 import com.grig.myanimelist.ui.home.StatusBadge
@@ -118,97 +119,104 @@ fun MangaCard(
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp)
         ) {
-            AsyncImage(
-                model = manga.pictures?.medium,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = manga.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+            Row(modifier = Modifier.fillMaxWidth()) {
+                AsyncImage(
+                    model = manga.pictures?.medium,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentScale = ContentScale.Crop
                 )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                val authorNames = manga.authors
-                    .map { it.author.displayName }
-                    .distinct()
-                    .joinToString(", ")
-                if (authorNames.isNotEmpty()) {
-                    Text(
-                        text = authorNames,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                val progressText = buildReadProgress(data)
-                if (progressText != null) {
-                    Text(
-                        text = progressText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-
-                val dateText = buildAiredText(manga.startDate, manga.endDate)
-                if (dateText != null) {
-                    Text(
-                        text = dateText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                MangaStatsRow(
-                    mean = manga.mean,
-                    rank = manga.rank,
-                    members = manga.numListUsers,
-                    myScore = listStatus?.score
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f)
                 ) {
-                    if (listStatus != null) {
-                        StatusBadge(
-                            text = listStatus.status.displayName,
-                            color = readingStatusColor(listStatus.status)
+                    Text(
+                        text = manga.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    val authorNames = manga.authors
+                        .map { it.author.displayName }
+                        .distinct()
+                        .joinToString(", ")
+                    if (authorNames.isNotEmpty()) {
+                        Text(
+                            text = authorNames,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    StatusBadgeOutlined(
-                        text = manga.status.displayName,
-                        color = mangaStatusColor(manga.status)
+
+                    val progressText = buildReadProgress(data)
+                    if (progressText != null) {
+                        Text(
+                            text = progressText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+
+                    val dateText = buildAiredText(manga.startDate, manga.endDate)
+                    if (dateText != null) {
+                        Text(
+                            text = dateText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    MangaStatsRow(
+                        mean = manga.mean,
+                        rank = manga.rank,
+                        members = manga.numListUsers,
+                        myScore = listStatus?.score
                     )
-                    StatusBadge(
-                        text = manga.mediaType.displayName,
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (listStatus != null) {
+                            StatusBadge(
+                                text = listStatus.status.displayName,
+                                color = readingStatusColor(listStatus.status)
+                            )
+                        }
+                        StatusBadgeOutlined(
+                            text = manga.status.displayName,
+                            color = mangaStatusColor(manga.status)
+                        )
+                        StatusBadge(
+                            text = manga.mediaType.displayName,
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
                 }
+            }
+            val comments = listStatus?.comments
+            if (!comments.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ListCommentsText(comments = comments)
             }
         }
     }
@@ -316,6 +324,22 @@ private fun MangaCardPreview() {
 private fun MangaCardFinishedPreview() {
     AppTheme(darkTheme = false) {
         MangaCard(data = previewMangaCardDataFinished)
+    }
+}
+
+@Preview(name = "Manga Card - With Comments")
+@Composable
+private fun MangaCardWithCommentsPreview() {
+    AppTheme(darkTheme = false) {
+        MangaCard(data = previewMangaCardDataWithComments)
+    }
+}
+
+@Preview(name = "Manga Card - With Comments Dark")
+@Composable
+private fun MangaCardWithCommentsDarkPreview() {
+    AppTheme(darkTheme = true) {
+        MangaCard(data = previewMangaCardDataWithComments)
     }
 }
 

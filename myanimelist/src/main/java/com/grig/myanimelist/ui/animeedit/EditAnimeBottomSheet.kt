@@ -15,12 +15,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -32,11 +29,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.grig.myanimelist.R
 import com.grig.myanimelist.ui.animelist.AnimeCardData
+import com.grig.myanimelist.ui.common.ListCommentsEditor
+import com.grig.myanimelist.ui.common.ListCommentsToggle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,54 +85,21 @@ fun EditAnimeBottomSheet(
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                IconButton(onClick = viewModel::toggleBookmarkEditor) {
-                    Icon(
-                        painter = painterResource(
-                            if (state.isBookmarked) R.drawable.ic_bookmark
-                            else R.drawable.ic_bookmark_border
-                        ),
-                        contentDescription = "Watch Next",
-                        tint = if (state.isBookmarked) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                ListCommentsToggle(
+                    hasComments = state.comments.isNotBlank(),
+                    onClick = viewModel::toggleCommentsEditor
+                )
             }
 
-            AnimatedVisibility(visible = state.showBookmarkEditor) {
+            AnimatedVisibility(visible = state.showCommentsEditor) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = state.bookmarkNotes,
-                        onValueChange = viewModel::setBookmarkNotes,
-                        label = { Text("Notes (optional)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2,
-                        maxLines = 4
+                    ListCommentsEditor(
+                        comments = state.comments,
+                        onCommentsChange = viewModel::setComments,
+                        onSave = { viewModel.saveComments(data.anime.id) },
+                        isSaving = state.isSaving
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (state.isBookmarked) {
-                            OutlinedButton(
-                                onClick = { viewModel.removeBookmark(data.anime.id) },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("Remove")
-                            }
-                        }
-                        Button(
-                            onClick = { viewModel.saveBookmark(data.anime.id) },
-                            enabled = !state.isSaving,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(if (state.isBookmarked) "Update" else "Add to Watch Next")
-                        }
-                    }
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }

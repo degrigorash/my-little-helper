@@ -3,7 +3,6 @@ package com.grig.myanimelist.ui.animelist
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +41,7 @@ import coil.compose.AsyncImage
 import com.grig.core.theme.AppTheme
 import com.grig.myanimelist.R
 import com.grig.myanimelist.data.model.anime.MalAnimeMediaType
+import com.grig.myanimelist.ui.common.ListCommentsText
 import com.grig.myanimelist.ui.home.FilteredEmptyItem
 import com.grig.myanimelist.ui.home.ListSearchBar
 import com.grig.myanimelist.ui.home.StatusBadge
@@ -60,7 +59,6 @@ fun AnimeList(
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     onEmptySearchClick: () -> Unit = {},
-    watchlistIds: Set<Int> = emptySet(),
     sortKey: String = ""
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = 1)
@@ -98,9 +96,7 @@ fun AnimeList(
             AnimeCard(
                 data = data,
                 onClick = onAnimeClick?.let { { it(data) } },
-                onLongClick = { onAnimeLongClick(data) },
-                isBookmarked = data.anime.id in watchlistIds,
-                notes = data.listStatus?.comments
+                onLongClick = { onAnimeLongClick(data) }
             )
         }
     }
@@ -111,9 +107,7 @@ fun AnimeList(
 fun AnimeCard(
     data: AnimeCardData,
     onClick: (() -> Unit)? = null,
-    onLongClick: () -> Unit = {},
-    isBookmarked: Boolean = false,
-    notes: String? = null
+    onLongClick: () -> Unit = {}
 ) {
     val anime = data.anime
     val listStatus = data.listStatus
@@ -126,123 +120,103 @@ fun AnimeCard(
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Box {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp)
-            ) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    AsyncImage(
-                        model = anime.pictures?.medium,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                AsyncImage(
+                    model = anime.pictures?.medium,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(RoundedCornerShape(12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = anime.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(
-                        modifier = Modifier.weight(1f)
-                    ) {
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    val studioNames = anime.studios.joinToString(", ") { it.name }
+                    if (studioNames.isNotEmpty()) {
                         Text(
-                            text = anime.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = studioNames,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
 
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        val studioNames = anime.studios.joinToString(", ") { it.name }
-                        if (studioNames.isNotEmpty()) {
-                            Text(
-                                text = studioNames,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-
-                        val epText = buildEpisodeProgress(data)
-                        if (epText != null) {
-                            Text(
-                                text = epText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-
-                        val airedText = buildAiredText(anime.startDate, anime.endDate)
-                        if (airedText != null) {
-                            Text(
-                                text = airedText,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        StatsRowWithMyScore(
-                            mean = anime.mean,
-                            rank = anime.rank,
-                            members = anime.numListUsers,
-                            myScore = listStatus?.score
+                    val epText = buildEpisodeProgress(data)
+                    if (epText != null) {
+                        Text(
+                            text = epText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp)
                         )
+                    }
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                    val airedText = buildAiredText(anime.startDate, anime.endDate)
+                    if (airedText != null) {
+                        Text(
+                            text = airedText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (listStatus != null) {
-                                StatusBadge(
-                                    text = listStatus.status.displayName,
-                                    color = watchingStatusColor(listStatus.status)
-                                )
-                            }
-                            StatusBadgeOutlined(
-                                text = anime.status.displayName,
-                                color = animeStatusColor(anime.status)
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    StatsRowWithMyScore(
+                        mean = anime.mean,
+                        rank = anime.rank,
+                        members = anime.numListUsers,
+                        myScore = listStatus?.score
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (listStatus != null) {
+                            StatusBadge(
+                                text = listStatus.status.displayName,
+                                color = watchingStatusColor(listStatus.status)
                             )
-                            if (anime.mediaType != MalAnimeMediaType.Unknown) {
-                                StatusBadge(
-                                    text = anime.mediaType.displayName,
-                                    color = MaterialTheme.colorScheme.tertiary
-                                )
-                            }
+                        }
+                        StatusBadgeOutlined(
+                            text = anime.status.displayName,
+                            color = animeStatusColor(anime.status)
+                        )
+                        if (anime.mediaType != MalAnimeMediaType.Unknown) {
+                            StatusBadge(
+                                text = anime.mediaType.displayName,
+                                color = MaterialTheme.colorScheme.tertiary
+                            )
                         }
                     }
                 }
-                if (!notes.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = notes,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                }
             }
-            if (isBookmarked) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bookmark),
-                    contentDescription = "In Watch Next",
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+            val comments = listStatus?.comments
+            if (!comments.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ListCommentsText(comments = comments)
             }
         }
     }
@@ -337,15 +311,19 @@ private fun AnimeCardFinishedPreview() {
     }
 }
 
-@Preview(name = "Anime Card - With Notes")
+@Preview(name = "Anime Card - With Comments")
 @Composable
-private fun AnimeCardWithNotesPreview() {
+private fun AnimeCardWithCommentsPreview() {
     AppTheme(darkTheme = false) {
-        AnimeCard(
-            data = previewAnimeCardData,
-            isBookmarked = true,
-            notes = "Recommended by a friend, supposedly the best arc of the series."
-        )
+        AnimeCard(data = previewAnimeCardDataWithComments)
+    }
+}
+
+@Preview(name = "Anime Card - With Comments Dark")
+@Composable
+private fun AnimeCardWithCommentsDarkPreview() {
+    AppTheme(darkTheme = true) {
+        AnimeCard(data = previewAnimeCardDataWithComments)
     }
 }
 

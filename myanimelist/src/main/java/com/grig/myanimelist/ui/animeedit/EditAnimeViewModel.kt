@@ -3,8 +3,6 @@ package com.grig.myanimelist.ui.animeedit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grig.myanimelist.data.MalRepository
-import com.grig.myanimelist.data.local.WatchlistDao
-import com.grig.myanimelist.data.local.WatchlistEntry
 import com.grig.myanimelist.data.model.anime.MalAnimeWatchingStatus
 import com.grig.myanimelist.ui.animelist.AnimeCardData
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,8 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class EditAnimeViewModel @Inject constructor(
-    private val malRepository: MalRepository,
-    private val watchlistDao: WatchlistDao
+    private val malRepository: MalRepository
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditAnimeState())
@@ -34,10 +31,6 @@ class EditAnimeViewModel @Inject constructor(
 
     fun init(data: AnimeCardData) {
         _state.value = EditAnimeState.from(data.listStatus)
-        viewModelScope.launch {
-            val entry = watchlistDao.getByAnimeId(data.anime.id)
-            _state.update { it.copy(isBookmarked = entry != null) }
-        }
     }
 
     fun setStatus(status: MalAnimeWatchingStatus) {
@@ -64,55 +57,33 @@ class EditAnimeViewModel @Inject constructor(
         }
     }
 
-    fun toggleBookmarkEditor() {
-        _state.update { it.copy(showBookmarkEditor = !it.showBookmarkEditor) }
+    fun toggleCommentsEditor() {
+        _state.update { it.copy(showCommentsEditor = !it.showCommentsEditor) }
     }
 
-    fun setBookmarkNotes(notes: String) {
-        _state.update { it.copy(bookmarkNotes = notes) }
+    fun setComments(comments: String) {
+        _state.update { it.copy(comments = comments) }
     }
 
-    fun saveBookmark(animeId: Int) {
+    /** Saves only the comments; an empty value clears them on MAL. */
+    fun saveComments(animeId: Int) {
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, error = null) }
-            val notes = _state.value.bookmarkNotes
-            watchlistDao.insert(WatchlistEntry(animeId = animeId))
             val result = malRepository.updateAnimeListStatus(
                 animeId = animeId,
-                comments = notes.ifBlank { null }
+                comments = _state.value.comments.trim()
             )
             result.fold(
-                onSuccess = {
-                    _state.update {
-                        it.copy(
-                            isSaving = false,
-                            isBookmarked = true,
-                            showBookmarkEditor = false
-                        )
-                    }
+                onSuccess = { updatedStatus ->
+                    _state.update { it.copy(isSaving = false, showCommentsEditor = false) }
+                    _events.emit(EditAnimeEvent.Saved(updatedStatus))
                 },
                 onFailure = { error ->
-                    _state.update {
-                        it.copy(
-                            isSaving = false,
-                            isBookmarked = true,
-                            showBookmarkEditor = false
-                        )
-                    }
+                    val message = error.message ?: "Failed to save comments"
+                    _state.update { it.copy(isSaving = false, error = message) }
+                    _events.emit(EditAnimeEvent.Error(message))
                 }
             )
-        }
-    }
-
-    fun removeBookmark(animeId: Int) {
-        viewModelScope.launch {
-            watchlistDao.delete(animeId)
-            _state.update {
-                it.copy(
-                    isBookmarked = false,
-                    showBookmarkEditor = false
-                )
-            }
         }
     }
 

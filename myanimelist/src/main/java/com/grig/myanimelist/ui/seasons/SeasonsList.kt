@@ -20,7 +20,6 @@ fun SeasonsList(
     listState: LazyListState = rememberLazyListState(),
     onAnimeClick: (AnimeCardData) -> Unit = {},
     onAnimeLongClick: (AnimeCardData) -> Unit = {},
-    watchlistIds: Set<Int> = emptySet(),
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -37,9 +36,7 @@ fun SeasonsList(
                 AnimeCard(
                     data = data,
                     onClick = { onAnimeClick(data) },
-                    onLongClick = { onAnimeLongClick(data) },
-                    isBookmarked = data.anime.id in watchlistIds,
-                    notes = data.listStatus?.comments
+                    onLongClick = { onAnimeLongClick(data) }
                 )
             }
         }
@@ -63,7 +60,7 @@ fun headerIndices(groups: List<SeasonGroup>): List<Int> {
 @Composable
 private fun SeasonsListPreview() {
     AppTheme(darkTheme = false) {
-        SeasonsList(groups = previewSeasonGroups, watchlistIds = setOf(11))
+        SeasonsList(groups = previewSeasonGroups)
     }
 }
 

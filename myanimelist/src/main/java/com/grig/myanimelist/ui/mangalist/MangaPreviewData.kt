@@ -57,6 +57,12 @@ val previewMangaCardData = MangaCardData(
     )
 )
 
+val previewMangaCardDataWithComments = previewMangaCardData.copy(
+    listStatus = previewMangaCardData.listStatus?.copy(
+        comments = "Reread the Marineford arc before the anime catches up."
+    )
+)
+
 val previewMangaCardDataFinished = MangaCardData(
     manga = previewMangaFinished,
     listStatus = MalMangaListStatus(

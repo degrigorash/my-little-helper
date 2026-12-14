@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.grig.myanimelist.MalRoute
 import com.grig.myanimelist.data.MalRepository
-import com.grig.myanimelist.data.local.WatchlistDao
 import com.grig.myanimelist.data.model.MalUserState
 import com.grig.myanimelist.data.model.anime.MalAnimeListStatus
 import com.grig.myanimelist.data.model.anime.MalAnimeWatchingStatus
@@ -27,7 +26,6 @@ import javax.inject.Inject
 @HiltViewModel
 class SeasonsViewModel @Inject constructor(
     private val malRepository: MalRepository,
-    watchlistDao: WatchlistDao,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -43,10 +41,6 @@ class SeasonsViewModel @Inject constructor(
     val authorized: StateFlow<Boolean> = malRepository.userFlow
         .map { it is MalUserState.Authorized }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
-
-    val watchlistIds: StateFlow<Set<Int>> = watchlistDao.getAllIds()
-        .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     private var cached: List<AnimeCardData> = emptyList()
 
