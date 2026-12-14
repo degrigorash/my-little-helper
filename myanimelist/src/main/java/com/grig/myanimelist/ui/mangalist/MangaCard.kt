@@ -23,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,8 +61,15 @@ fun MangaList(
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = 1)
 
+    // Only jump back to the top when the sort actually changes. Without this guard the effect
+    // re-runs whenever the list re-enters composition (e.g. returning from a detail screen)
+    // and throws away the restored scroll position.
+    var appliedSortKey by rememberSaveable { mutableStateOf(sortKey) }
     LaunchedEffect(sortKey) {
-        listState.scrollToItem(1)
+        if (sortKey != appliedSortKey) {
+            appliedSortKey = sortKey
+            listState.scrollToItem(1)
+        }
     }
 
     LazyColumn(

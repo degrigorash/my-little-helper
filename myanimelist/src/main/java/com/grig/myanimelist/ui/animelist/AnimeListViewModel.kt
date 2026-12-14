@@ -126,7 +126,11 @@ class AnimeListViewModel @Inject constructor(
     private fun loadList() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _listState.value = AnimeListState.Loading
+            // Keep the current content on screen while refreshing (the pull-to-refresh indicator
+            // shows progress) so the list isn't torn down and its scroll position survives.
+            if (!_isRefreshing.value || _listState.value !is AnimeListState.Content) {
+                _listState.value = AnimeListState.Loading
+            }
 
             val username = resolveUsername()
             if (username == null) {
