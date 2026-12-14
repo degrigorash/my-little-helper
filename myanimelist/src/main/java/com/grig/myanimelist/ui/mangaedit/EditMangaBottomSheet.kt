@@ -1,5 +1,6 @@
 package com.grig.myanimelist.ui.mangaedit
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,12 +27,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.grig.myanimelist.ui.animeedit.ConfirmationDialog
 import com.grig.myanimelist.ui.animeedit.FinishDateRow
 import com.grig.myanimelist.ui.animeedit.ScoreDropdown
+import com.grig.myanimelist.ui.common.ListCommentsEditor
+import com.grig.myanimelist.ui.common.ListCommentsToggle
 import com.grig.myanimelist.ui.mangalist.MangaCardData
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,11 +77,35 @@ fun EditMangaBottomSheet(
                 .padding(horizontal = 24.dp)
                 .navigationBarsPadding()
         ) {
-            Text(
-                text = data.manga.title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = data.manga.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                ListCommentsToggle(
+                    hasComments = state.comments.isNotBlank(),
+                    onClick = viewModel::toggleCommentsEditor
+                )
+            }
+
+            AnimatedVisibility(visible = state.showCommentsEditor) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ListCommentsEditor(
+                        comments = state.comments,
+                        onCommentsChange = viewModel::setComments,
+                        onSave = { viewModel.saveComments(data.manga.id) },
+                        isSaving = state.isSaving
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 

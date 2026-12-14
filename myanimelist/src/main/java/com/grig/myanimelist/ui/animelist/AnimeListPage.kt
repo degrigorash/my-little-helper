@@ -48,7 +48,6 @@ fun AnimeListPage(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     val editSheetAnime by viewModel.editSheetAnime.collectAsState()
-    val watchlistIds by viewModel.watchlistIds.collectAsState()
     val sortOption by viewModel.sortOption.collectAsState()
     var showSortSheet by remember { mutableStateOf(false) }
 
@@ -87,7 +86,6 @@ fun AnimeListPage(
                     searchQuery = searchQuery,
                     onSearchQueryChange = viewModel::onSearchQueryChange,
                     onEmptySearchClick = { onSearchWithQuery(searchQuery) },
-                    watchlistIds = watchlistIds,
                     sortKey = "${sortOption.field}-${sortOption.direction}"
                 )
             }

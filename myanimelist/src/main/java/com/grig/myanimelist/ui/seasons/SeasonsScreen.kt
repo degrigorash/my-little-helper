@@ -36,7 +36,6 @@ fun SeasonsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val authorized by viewModel.authorized.collectAsState()
-    val watchlistIds by viewModel.watchlistIds.collectAsState()
     val editSheetAnime by viewModel.editSheetAnime.collectAsState()
     val colors = AppThemeExtended.colorScheme
 
@@ -89,8 +88,7 @@ fun SeasonsScreen(
                             viewModel::onAnimeLongClick
                         } else {
                             { data -> navigateToAnimeDetail(data.anime.id) }
-                        },
-                        watchlistIds = watchlistIds
+                        }
                     )
                 }
             }

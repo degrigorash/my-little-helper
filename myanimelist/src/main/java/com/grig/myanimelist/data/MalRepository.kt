@@ -144,14 +144,16 @@ class MalRepository @Inject constructor(
         score: Int? = null,
         numChaptersRead: Int? = null,
         numVolumesRead: Int? = null,
-        finishDate: String? = null
+        finishDate: String? = null,
+        comments: String? = null
     ) = malService.updateMangaListStatus(
         mangaId = mangaId,
         status = status,
         score = score,
         numChaptersRead = numChaptersRead,
         numVolumesRead = numVolumesRead,
-        finishDate = finishDate
+        finishDate = finishDate,
+        comments = comments
     )
 
     suspend fun deleteMangaListItem(mangaId: Int) =

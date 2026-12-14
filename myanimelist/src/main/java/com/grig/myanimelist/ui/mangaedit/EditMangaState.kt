@@ -10,7 +10,9 @@ data class EditMangaState(
     val numVolumesRead: Int = 0,
     val finishDate: String? = null,
     val isSaving: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val comments: String = "",
+    val showCommentsEditor: Boolean = false
 ) {
     companion object {
         fun from(listStatus: MalMangaListStatus?): EditMangaState = EditMangaState(
@@ -18,7 +20,8 @@ data class EditMangaState(
             score = listStatus?.score ?: 0,
             numChaptersRead = listStatus?.numChaptersRead ?: 0,
             numVolumesRead = listStatus?.numVolumesRead ?: 0,
-            finishDate = listStatus?.finishDate
+            finishDate = listStatus?.finishDate,
+            comments = listStatus?.comments ?: ""
         )
     }
 }
