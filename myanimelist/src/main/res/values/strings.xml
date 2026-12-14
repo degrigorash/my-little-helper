@@ -14,6 +14,8 @@
     <string name="error_no_internet_description">Please check your internet connection and try again.</string>
     <string name="error_load_list_description">We couldn\'t load your %1$s list. Please check your connection and try again.</string>
     <string name="error_try_again">Try Again</string>
+    <string name="error_user_not_found">User Not Found</string>
+    <string name="error_user_not_found_description">There\'s no MyAnimeList user with that name. Usernames must match exactly — check the spelling and try again.</string>
 
     <!-- Search bar -->
     <string name="filter_by_name">Filter by name…</string>
