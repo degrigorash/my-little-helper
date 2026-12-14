@@ -11,10 +11,7 @@ sealed class MalRoute {
     data object MalHome : MalRoute()
 
     @Serializable
-    data class AnimeSearch(val query: String = "") : MalRoute()
-
-    @Serializable
-    data class MangaSearch(val query: String = "") : MalRoute()
+    data class Search(val query: String = "") : MalRoute()
 
     @Serializable
     data class AnimeDetail(val animeId: Int) : MalRoute()
