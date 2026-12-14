@@ -53,6 +53,12 @@ val previewAnimeCardData = AnimeCardData(
     )
 )
 
+val previewAnimeCardDataWithComments = previewAnimeCardData.copy(
+    listStatus = previewAnimeCardData.listStatus?.copy(
+        comments = "Recommended by a friend, supposedly the best arc of the series."
+    )
+)
+
 val previewAnimeCardDataFinished = AnimeCardData(
     anime = previewAnimeFinished,
     listStatus = MalAnimeListStatus(

@@ -63,6 +63,36 @@ class EditMangaViewModel @Inject constructor(
         }
     }
 
+    fun toggleCommentsEditor() {
+        _state.update { it.copy(showCommentsEditor = !it.showCommentsEditor) }
+    }
+
+    fun setComments(comments: String) {
+        _state.update { it.copy(comments = comments) }
+    }
+
+    /** Saves only the comments; an empty value clears them on MAL. */
+    fun saveComments(mangaId: Int) {
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true, error = null) }
+            val result = malRepository.updateMangaListStatus(
+                mangaId = mangaId,
+                comments = _state.value.comments.trim()
+            )
+            result.fold(
+                onSuccess = { updatedStatus ->
+                    _state.update { it.copy(isSaving = false, showCommentsEditor = false) }
+                    _events.emit(EditMangaEvent.Saved(updatedStatus))
+                },
+                onFailure = { error ->
+                    val message = error.message ?: "Failed to save comments"
+                    _state.update { it.copy(isSaving = false, error = message) }
+                    _events.emit(EditMangaEvent.Error(message))
+                }
+            )
+        }
+    }
+
     fun save(mangaId: Int) {
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, error = null) }

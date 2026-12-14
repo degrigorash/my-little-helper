@@ -5,10 +5,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.dialog
 import com.grig.core.theme.AppTheme
 import com.grig.myanimelist.ui.animedetail.AnimeDetailScreen
 import com.grig.myanimelist.ui.animelist.AnimeListViewModel
-import com.grig.myanimelist.ui.animesearch.AnimeSearchScreen
 import com.grig.myanimelist.ui.authordetail.AuthorDetailScreen
 import com.grig.myanimelist.ui.characterdetail.CharacterDetailScreen
 import com.grig.myanimelist.ui.characters.CharactersScreen
@@ -17,12 +17,12 @@ import com.grig.myanimelist.ui.home.MalHomeViewModel
 import com.grig.myanimelist.ui.login.MalLoginScreen
 import com.grig.myanimelist.ui.mangadetail.MangaDetailScreen
 import com.grig.myanimelist.ui.mangalist.MangaListViewModel
-import com.grig.myanimelist.ui.mangasearch.MangaSearchScreen
 import com.grig.myanimelist.ui.persondetail.PersonDetailScreen
 import com.grig.myanimelist.ui.reviews.ReviewsScreen
+import com.grig.myanimelist.ui.scorestats.ScoreStatsScreen
+import com.grig.myanimelist.ui.search.SearchScreen
 import com.grig.myanimelist.ui.studiodetail.StudioDetailScreen
-import com.grig.myanimelist.ui.watchlist.WatchlistScreen
-import com.grig.myanimelist.ui.watchlist.WatchlistViewModel
+import com.grig.myanimelist.ui.seasons.SeasonsScreen
 
 const val ANIME_LIST_CHANGED = "anime_list_changed"
 const val MANGA_LIST_CHANGED = "manga_list_changed"
@@ -75,11 +75,8 @@ fun NavGraphBuilder.malNavigation(
                         popUpTo<MalRoute.MalHome> { inclusive = true }
                     }
                 },
-                navigateToAnimeSearch = { query ->
-                    navController.navigate(MalRoute.AnimeSearch(query))
-                },
-                navigateToMangaSearch = { query ->
-                    navController.navigate(MalRoute.MangaSearch(query))
+                navigateToSearch = { query ->
+                    navController.navigate(MalRoute.Search(query))
                 },
                 navigateToAnimeDetail = { animeId ->
                     navController.navigate(MalRoute.AnimeDetail(animeId))
@@ -87,25 +84,13 @@ fun NavGraphBuilder.malNavigation(
                 navigateToMangaDetail = { mangaId ->
                     navController.navigate(MalRoute.MangaDetail(mangaId))
                 },
-                navigateToWatchlist = {
-                    navController.navigate(MalRoute.Watchlist)
+                navigateToSeasons = { username ->
+                    navController.navigate(MalRoute.Seasons(username))
                 }
             )
         }
     }
-    composable<MalRoute.Watchlist> {
-        val watchlistViewModel: WatchlistViewModel = hiltViewModel()
-        AppTheme {
-            WatchlistScreen(
-                viewModel = watchlistViewModel,
-                navigateBack = { navController.popBackStack() },
-                navigateToAnimeDetail = { animeId ->
-                    navController.navigate(MalRoute.AnimeDetail(animeId))
-                }
-            )
-        }
-    }
-    composable<MalRoute.AnimeSearch> { backStackEntry ->
+    composable<MalRoute.Seasons> { backStackEntry ->
         LaunchedEffect(Unit) {
             backStackEntry.savedStateHandle
                 .getStateFlow(ANIME_LIST_CHANGED, false)
@@ -120,33 +105,44 @@ fun NavGraphBuilder.malNavigation(
         }
 
         AppTheme {
-            AnimeSearchScreen(
+            SeasonsScreen(
                 viewModel = hiltViewModel(),
                 navigateBack = { navController.popBackStack() },
                 navigateToAnimeDetail = { animeId ->
                     navController.navigate(MalRoute.AnimeDetail(animeId))
+                },
+                onListChanged = {
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(ANIME_LIST_CHANGED, true)
                 }
             )
         }
     }
-    composable<MalRoute.MangaSearch> { backStackEntry ->
-        LaunchedEffect(Unit) {
-            backStackEntry.savedStateHandle
-                .getStateFlow(MANGA_LIST_CHANGED, false)
-                .collect { changed ->
-                    if (changed) {
-                        backStackEntry.savedStateHandle[MANGA_LIST_CHANGED] = false
-                        navController.previousBackStackEntry
-                            ?.savedStateHandle
-                            ?.set(MANGA_LIST_CHANGED, true)
+    composable<MalRoute.Search> { backStackEntry ->
+        // Detail screens opened from search flag their list as changed here; pass it on to home.
+        listOf(ANIME_LIST_CHANGED, MANGA_LIST_CHANGED).forEach { key ->
+            LaunchedEffect(key) {
+                backStackEntry.savedStateHandle
+                    .getStateFlow(key, false)
+                    .collect { changed ->
+                        if (changed) {
+                            backStackEntry.savedStateHandle[key] = false
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.set(key, true)
+                        }
                     }
-                }
+            }
         }
 
         AppTheme {
-            MangaSearchScreen(
+            SearchScreen(
                 viewModel = hiltViewModel(),
                 navigateBack = { navController.popBackStack() },
+                navigateToAnimeDetail = { animeId ->
+                    navController.navigate(MalRoute.AnimeDetail(animeId))
+                },
                 navigateToMangaDetail = { mangaId ->
                     navController.navigate(MalRoute.MangaDetail(mangaId))
                 }
@@ -181,6 +177,9 @@ fun NavGraphBuilder.malNavigation(
                 },
                 navigateToCharacters = { animeId ->
                     navController.navigate(MalRoute.Characters(animeId, "anime"))
+                },
+                navigateToScoreStats = { animeId, mean ->
+                    navController.navigate(MalRoute.ScoreStats(animeId, "anime", mean))
                 }
             )
         }
@@ -213,6 +212,9 @@ fun NavGraphBuilder.malNavigation(
                 },
                 navigateToCharacters = { mangaId ->
                     navController.navigate(MalRoute.Characters(mangaId, "manga"))
+                },
+                navigateToScoreStats = { mangaId, mean ->
+                    navController.navigate(MalRoute.ScoreStats(mangaId, "manga", mean))
                 }
             )
         }
@@ -222,6 +224,14 @@ fun NavGraphBuilder.malNavigation(
             ReviewsScreen(
                 viewModel = hiltViewModel(),
                 navigateBack = { navController.popBackStack() }
+            )
+        }
+    }
+    dialog<MalRoute.ScoreStats> {
+        AppTheme {
+            ScoreStatsScreen(
+                viewModel = hiltViewModel(),
+                onDismiss = { navController.popBackStack() }
             )
         }
     }
@@ -254,6 +264,11 @@ fun NavGraphBuilder.malNavigation(
                 navigateBack = { navController.popBackStack() },
                 navigateToCharacterDetail = { characterId ->
                     navController.navigate(MalRoute.CharacterDetail(characterId)) {
+                        popUpTo<MalRoute.PersonDetail> { inclusive = true }
+                    }
+                },
+                navigateToAuthorDetail = { personId ->
+                    navController.navigate(MalRoute.AuthorDetail(personId)) {
                         popUpTo<MalRoute.PersonDetail> { inclusive = true }
                     }
                 }

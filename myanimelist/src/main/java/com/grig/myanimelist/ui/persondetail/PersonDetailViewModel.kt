@@ -36,12 +36,20 @@ class PersonDetailViewModel @Inject constructor(
                 personId = personId,
                 onFavoritesProgress = { done, total ->
                     if (total > 0) {
-                        _state.value = PersonDetailState.Loading(progress = done.toFloat() / total)
+                        updateLoading { it.copy(progress = done.toFloat() / total) }
                     }
+                },
+                onThrottledChange = { throttled ->
+                    updateLoading { it.copy(isThrottled = throttled) }
                 }
             ).fold(
                 onSuccess = { person ->
-                    _state.value = PersonDetailState.Content(person = person)
+                    val hasStaffCredits = person.person.anime.isNotEmpty() || person.person.manga.isNotEmpty()
+                    _state.value = if (person.characters.isEmpty() && hasStaffCredits) {
+                        PersonDetailState.NoVoiceRoles(personId = personId)
+                    } else {
+                        PersonDetailState.Content(person = person)
+                    }
                 },
                 onFailure = { error ->
                     _state.value = PersonDetailState.Error(
@@ -50,5 +58,9 @@ class PersonDetailViewModel @Inject constructor(
                 }
             )
         }
+    }
+
+    private fun updateLoading(transform: (PersonDetailState.Loading) -> PersonDetailState.Loading) {
+        (_state.value as? PersonDetailState.Loading)?.let { _state.value = transform(it) }
     }
 }

@@ -10,9 +10,8 @@ data class EditAnimeState(
     val finishDate: String? = null,
     val isSaving: Boolean = false,
     val error: String? = null,
-    val isBookmarked: Boolean = false,
-    val bookmarkNotes: String = "",
-    val showBookmarkEditor: Boolean = false
+    val comments: String = "",
+    val showCommentsEditor: Boolean = false
 ) {
     companion object {
         fun from(listStatus: MalAnimeListStatus?): EditAnimeState = EditAnimeState(
@@ -20,7 +19,7 @@ data class EditAnimeState(
             score = listStatus?.score ?: 0,
             numEpisodesWatched = listStatus?.numEpisodesWatched ?: 0,
             finishDate = listStatus?.finishDate,
-            bookmarkNotes = listStatus?.comments ?: ""
+            comments = listStatus?.comments ?: ""
         )
     }
 }

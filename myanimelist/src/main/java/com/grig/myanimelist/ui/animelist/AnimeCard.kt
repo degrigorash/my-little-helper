@@ -3,7 +3,6 @@ package com.grig.myanimelist.ui.animelist
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +23,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +41,7 @@ import coil.compose.AsyncImage
 import com.grig.core.theme.AppTheme
 import com.grig.myanimelist.R
 import com.grig.myanimelist.data.model.anime.MalAnimeMediaType
+import com.grig.myanimelist.ui.common.ListCommentsText
 import com.grig.myanimelist.ui.home.FilteredEmptyItem
 import com.grig.myanimelist.ui.home.ListSearchBar
 import com.grig.myanimelist.ui.home.StatusBadge
@@ -55,13 +59,19 @@ fun AnimeList(
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     onEmptySearchClick: () -> Unit = {},
-    watchlistIds: Set<Int> = emptySet(),
     sortKey: String = ""
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = 1)
 
+    // Only jump back to the top when the sort actually changes. Without this guard the effect
+    // re-runs whenever the list re-enters composition (e.g. returning from a detail screen)
+    // and throws away the restored scroll position.
+    var appliedSortKey by rememberSaveable { mutableStateOf(sortKey) }
     LaunchedEffect(sortKey) {
-        listState.scrollToItem(1)
+        if (sortKey != appliedSortKey) {
+            appliedSortKey = sortKey
+            listState.scrollToItem(1)
+        }
     }
 
     LazyColumn(
@@ -86,8 +96,7 @@ fun AnimeList(
             AnimeCard(
                 data = data,
                 onClick = onAnimeClick?.let { { it(data) } },
-                onLongClick = { onAnimeLongClick(data) },
-                isBookmarked = data.anime.id in watchlistIds
+                onLongClick = { onAnimeLongClick(data) }
             )
         }
     }
@@ -98,8 +107,7 @@ fun AnimeList(
 fun AnimeCard(
     data: AnimeCardData,
     onClick: (() -> Unit)? = null,
-    onLongClick: () -> Unit = {},
-    isBookmarked: Boolean = false
+    onLongClick: () -> Unit = {}
 ) {
     val anime = data.anime
     val listStatus = data.listStatus
@@ -112,12 +120,12 @@ fun AnimeCard(
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Box {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp)
-            ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
                 AsyncImage(
                     model = anime.pictures?.medium,
                     contentDescription = null,
@@ -205,16 +213,10 @@ fun AnimeCard(
                     }
                 }
             }
-            if (isBookmarked) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_bookmark),
-                    contentDescription = "In Watch Next",
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+            val comments = listStatus?.comments
+            if (!comments.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ListCommentsText(comments = comments)
             }
         }
     }
@@ -306,6 +308,22 @@ private fun AnimeCardPreview() {
 private fun AnimeCardFinishedPreview() {
     AppTheme(darkTheme = false) {
         AnimeCard(data = previewAnimeCardDataFinished)
+    }
+}
+
+@Preview(name = "Anime Card - With Comments")
+@Composable
+private fun AnimeCardWithCommentsPreview() {
+    AppTheme(darkTheme = false) {
+        AnimeCard(data = previewAnimeCardDataWithComments)
+    }
+}
+
+@Preview(name = "Anime Card - With Comments Dark")
+@Composable
+private fun AnimeCardWithCommentsDarkPreview() {
+    AppTheme(darkTheme = true) {
+        AnimeCard(data = previewAnimeCardDataWithComments)
     }
 }
 

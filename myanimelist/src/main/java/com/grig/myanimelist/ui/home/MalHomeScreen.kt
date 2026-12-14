@@ -30,11 +30,10 @@ fun MalHomeScreen(
     animeListViewModel: AnimeListViewModel,
     mangaListViewModel: MangaListViewModel,
     navigateToLogin: () -> Unit,
-    navigateToAnimeSearch: (String) -> Unit,
-    navigateToMangaSearch: (String) -> Unit,
+    navigateToSearch: (String) -> Unit,
     navigateToAnimeDetail: (Int) -> Unit,
     navigateToMangaDetail: (Int) -> Unit,
-    navigateToWatchlist: () -> Unit
+    navigateToSeasons: (String) -> Unit
 ) {
     val userState by homeViewModel.malUserFlow.collectAsState(initial = MalUserState.Unauthorized)
     val activeTab by homeViewModel.activeTab.collectAsState()
@@ -81,13 +80,8 @@ fun MalHomeScreen(
                 animeListViewModel.searchGuestList()
                 mangaListViewModel.searchGuestList()
             },
-            onSearchClick = {
-                when (activeTab) {
-                    MalTab.Anime -> navigateToAnimeSearch("")
-                    MalTab.Manga -> navigateToMangaSearch("")
-                }
-            },
-            onWatchlistClick = navigateToWatchlist,
+            onSearchClick = { navigateToSearch("") },
+            onSeasonsClick = { navigateToSeasons(if (authorized) "" else guestUsername) },
             onLogoutClick = {
                 homeViewModel.malLogout()
                 navigateToLogin()
@@ -115,13 +109,13 @@ fun MalHomeScreen(
                     viewModel = animeListViewModel,
                     authorized = authorized,
                     onOpenDetail = navigateToAnimeDetail,
-                    onSearchWithQuery = navigateToAnimeSearch
+                    onSearchWithQuery = navigateToSearch
                 )
                 1 -> MangaListPage(
                     viewModel = mangaListViewModel,
                     authorized = authorized,
                     onOpenDetail = navigateToMangaDetail,
-                    onSearchWithQuery = navigateToMangaSearch
+                    onSearchWithQuery = navigateToSearch
                 )
             }
         }

@@ -15,7 +15,11 @@ val localProperties = Properties().apply {
 
 android {
     namespace = "com.grig.myanimelist"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -47,21 +51,12 @@ android {
         buildConfig = true
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
-    }
-}
-
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
     implementation(project(":core"))
 
-    implementation(libs.kotlin)
     implementation(libs.core.ktx)
-    implementation(libs.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.serialization)
     implementation(libs.timber)
     implementation(libs.datastore)
@@ -70,15 +65,10 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.okhttp3)
 
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
 
     implementation(libs.material)
-    implementation(libs.compose.activity)
     implementation(libs.compose.viewmodel)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
@@ -90,9 +80,6 @@ dependencies {
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.espresso.core)
-    androidTestImplementation(libs.compose.ui.test)
 
     debugImplementation(libs.compose.ui.tooling)
-    debugImplementation(libs.compose.ui.test.manifest)
 }

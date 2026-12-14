@@ -3,7 +3,6 @@ package com.grig.myanimelist.ui.animelist
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.grig.myanimelist.data.MalRepository
-import com.grig.myanimelist.data.local.WatchlistDao
 import com.grig.myanimelist.data.model.MalUserState
 import com.grig.myanimelist.data.model.anime.MalAnime
 import com.grig.myanimelist.data.model.anime.MalAnimeAiringStatus
@@ -17,19 +16,15 @@ import com.grig.myanimelist.ui.home.sortedWithOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AnimeListViewModel @Inject constructor(
-    private val malRepository: MalRepository,
-    watchlistDao: WatchlistDao
+    private val malRepository: MalRepository
 ) : ViewModel() {
 
     private val _listState = MutableStateFlow<AnimeListState>(AnimeListState.Loading)
@@ -52,10 +47,6 @@ class AnimeListViewModel @Inject constructor(
 
     private val _editSheetAnime = MutableStateFlow<AnimeCardData?>(null)
     val editSheetAnime: StateFlow<AnimeCardData?> = _editSheetAnime.asStateFlow()
-
-    val watchlistIds: StateFlow<Set<Int>> = watchlistDao.getAllIds()
-        .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     private var loadJob: Job? = null
     private var cached: List<Pair<MalAnime, MalAnimeListStatus?>> = emptyList()
@@ -126,7 +117,11 @@ class AnimeListViewModel @Inject constructor(
     private fun loadList() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _listState.value = AnimeListState.Loading
+            // Keep the current content on screen while refreshing (the pull-to-refresh indicator
+            // shows progress) so the list isn't torn down and its scroll position survives.
+            if (!_isRefreshing.value || _listState.value !is AnimeListState.Content) {
+                _listState.value = AnimeListState.Loading
+            }
 
             val username = resolveUsername()
             if (username == null) {
@@ -149,25 +144,12 @@ class AnimeListViewModel @Inject constructor(
     }
 
     private suspend fun loadAnimeList(username: String?) {
-        var offset = 0
-        val animes = mutableListOf<Pair<MalAnime, MalAnimeListStatus?>>()
-
-        var response = malRepository.getUserAnimeList(username = username, offset = offset)
-        if (response.isFailure) {
-            _listState.value = AnimeListState.Error(response.exceptionOrNull())
+        val result = malRepository.getAllUserAnime(username = username)
+        val nodes = result.getOrElse {
+            _listState.value = AnimeListState.Error(it)
             return
         }
-
-        while (response.isSuccess) {
-            val body = response.getOrNull() ?: break
-            if (body.data.isEmpty()) break
-            animes.addAll(body.data.map { it.anime to it.listStatus })
-            offset += body.data.size
-            if (body.data.size < 100) break
-            response = malRepository.getUserAnimeList(username = username, offset = offset)
-        }
-
-        cached = animes
+        cached = nodes.map { it.anime to it.listStatus }
         applyFilter()
     }
 

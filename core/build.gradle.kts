@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.grig.core"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.versions.minSdk.get().toInt()
@@ -25,9 +29,6 @@ android {
     buildFeatures {
         compose = true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -35,9 +36,6 @@ android {
 }
 
 dependencies {
-    implementation(libs.kotlin)
-    implementation(libs.core.ktx)
-
     implementation(libs.compose.ui)
     implementation(libs.material)
 
